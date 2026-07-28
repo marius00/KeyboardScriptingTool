@@ -27,7 +27,7 @@ Name: "{commondesktop}\KST"; Filename: "{app}\\KST.exe"; Tasks: desktopicon
 
 
 [Files]
-Source: "{#FindFolder("..\KST\bin\Release\*")}\*.*"; Excludes: "*.pdb"; DestDir: "{app}"; Flags: overwritereadonly replacesameversion recursesubdirs createallsubdirs touch ignoreversion
+Source: "{#FindFolder("..\KST\bin\Release\net10.0-windows\*")}\*.*"; Excludes: "*.pdb"; DestDir: "{app}"; Flags: overwritereadonly replacesameversion recursesubdirs createallsubdirs touch ignoreversion
 Source: "readme.txt"; DestDir: "{app}";
 
 [Run]

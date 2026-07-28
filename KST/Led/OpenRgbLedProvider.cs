@@ -187,7 +187,11 @@ namespace KST.Led {
             } else if (!_keyToLedIndex.TryGetValue(key, out var ledIndex)) {
                 Logger.Warn($"Key \"{key}\" is not available on this OpenRGB keyboard");
             } else {
-                Logger.Info($"SetColor {key} -> LED {ledIndex} = ({r}, {g}, {b})");
+                // Debug, and guarded: scripts call this several times per tick, so at INFO this alone
+                // is a steady stream of file/UI writes for the whole time a script has focus.
+                if (Logger.IsDebugEnabled) {
+                    Logger.Debug($"SetColor {key} -> LED {ledIndex} = ({r}, {g}, {b})");
+                }
                 lock (_lock) {
                     EnsureDirectMode();
                     _buffer[ledIndex] = new Color(ToByte(r), ToByte(g), ToByte(b));
@@ -230,7 +234,9 @@ namespace KST.Led {
                 try {
                     _client.UpdateLeds(_deviceId, _buffer);
                     _dirty = false;
-                    Logger.Info($"Pushed {_buffer.Length} LEDs to OpenRGB device {_deviceId}");
+                    if (Logger.IsDebugEnabled) {
+                        Logger.Debug($"Pushed {_buffer.Length} LEDs to OpenRGB device {_deviceId}");
+                    }
                 }
                 catch (Exception ex) {
                     Logger.Warn("Error pushing colors to OpenRGB", ex);

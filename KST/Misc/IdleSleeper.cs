@@ -1,40 +1,43 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System;
 using System.Threading;
-using System.Threading.Tasks;
-using log4net;
 
 namespace KST.Misc {
+    /// <summary>
+    /// Throttles the main polling loop when no scripted process has focus, so KST doesn't burn CPU
+    /// spinning while the user is doing something else. The longer it's been since a script was
+    /// active, the longer we sleep between polls.
+    /// </summary>
     internal class IdleSleeper {
-        private static readonly ILog Logger = LogManager.GetLogger(typeof(IdleSleeper));
+        /// <summary>
+        /// Minimum throttle applied while idle. Keeps re-focus latency imperceptible without letting
+        /// the loop free-run at the poll interval, which is what actually costs CPU.
+        /// </summary>
+        private const int MinimumIdleSleepMs = 50;
+
         private DateTimeOffset _lastActiveTime = DateTimeOffset.UtcNow.AddMinutes(-2);
-        private bool _isActive;
+
         public void SetStatus(bool isActive) {
             if (isActive) {
-            }
-
-            // Not active now, was active before. Store last active time.
-            else if (_isActive) {
                 _lastActiveTime = DateTimeOffset.UtcNow;
-            } 
-
-            // Not been active for at least 2 runs..
-            else if (!_isActive) {
-                var minSinceLastActive = (DateTimeOffset.UtcNow - _lastActiveTime).Minutes;
-                if (minSinceLastActive > 15) {
-                    Thread.Sleep(3000);
-                }
-                else if (minSinceLastActive > 5) {
-                    Thread.Sleep(1500);
-                }
-                else if(minSinceLastActive >= 1) {
-                    Thread.Sleep(500);
-                }
+                return;
             }
 
-            _isActive = isActive;
+            // TotalMinutes, not Minutes: the latter is the minute *component* of the span and wraps
+            // to 0 every hour, which would drop the throttle entirely once an hour.
+            var minSinceLastActive = (DateTimeOffset.UtcNow - _lastActiveTime).TotalMinutes;
+
+            if (minSinceLastActive > 15) {
+                Thread.Sleep(3000);
+            }
+            else if (minSinceLastActive > 5) {
+                Thread.Sleep(1500);
+            }
+            else if (minSinceLastActive >= 1) {
+                Thread.Sleep(500);
+            }
+            else {
+                Thread.Sleep(MinimumIdleSleepMs);
+            }
         }
     }
 }
