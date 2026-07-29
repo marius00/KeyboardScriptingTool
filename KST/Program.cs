@@ -31,20 +31,48 @@ namespace KST {
         static void Main(string[] args) {
             var logRepository = LogManager.GetRepository(Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly());
             XmlConfigurator.Configure(logRepository, new FileInfo("Log4net.config"));
-            SQLitePCL.Batteries.Init();
 
-            Guid guid = new Guid("{6E86E5D8-A735-4486-822B-2AAC10557CEB}");
-            using (SingleInstance singleInstance = new SingleInstance(guid)) {
-                if (singleInstance.IsFirstInstance) {
-                    Run();
-                }
-                else {
-                    
-                    MessageBox.Show("KST is already running\nIt is most likely minimized to tray.", "Already running", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    Process p = Process.GetProcessesByName("KST").FirstOrDefault();
-                    if (p == null) return;
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportFatal(e.ExceptionObject as Exception);
+
+            try {
+                // Loads the native e_sqlite3.dll. A broken install (native DLLs missing next
+                // to KST.exe) throws here, before anything has been logged - which is why this
+                // whole method is wrapped: an empty log.txt tells nobody anything.
+                SQLitePCL.Batteries.Init();
+
+                Guid guid = new Guid("{6E86E5D8-A735-4486-822B-2AAC10557CEB}");
+                using (SingleInstance singleInstance = new SingleInstance(guid)) {
+                    if (singleInstance.IsFirstInstance) {
+                        Run();
+                    }
+                    else {
+
+                        MessageBox.Show("KST is already running\nIt is most likely minimized to tray.", "Already running", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        Process p = Process.GetProcessesByName("KST").FirstOrDefault();
+                        if (p == null) return;
+                    }
                 }
             }
+            catch (Exception ex) {
+                ReportFatal(ex);
+            }
+        }
+
+        private static void ReportFatal(Exception ex) {
+            if (ex == null) return;
+
+            try {
+                Logger.Fatal("KST failed to start", ex);
+                LogManager.Flush(5000);
+            }
+            catch {
+                /* Logging itself is broken; the message box below is all we have left. */
+            }
+
+            MessageBox.Show(
+                $"KST could not start.\n\n{ex.GetType().Name}: {ex.Message}\n\n" +
+                "If this mentions a missing DLL, the installation is incomplete - reinstall KST.",
+                "KST failed to start", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         private static void Run() {

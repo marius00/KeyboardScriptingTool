@@ -4,5 +4,6 @@
 /packages
 /*.user
 /installer/*.exe
+/publish
 /Tools/KstHidProbe/obj
 /Tools/KstHidProbe/bin

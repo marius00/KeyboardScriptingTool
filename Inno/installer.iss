@@ -1,10 +1,12 @@
-#define ApplicationVersion GetFileVersion('..\installer\KST.exe')
-#define ProductVersion GetStringFileInfo('..\installer\KST.exe', 'ProductVersion')
-#define FindFolder(Path) \
-    Local[0] = FindFirst(Path, faDirectory), \
-    Local[0] ? AddBackslash(ExtractFileDir(Path)) + FindGetFileName(Local[0]) : Path
-	
-	
+; create.bat produces ..\publish via "dotnet publish -r win-x64". Never point this at
+; bin\Release: with a RuntimeIdentifier set, the SDK writes the real output to a
+; win-x64 subfolder and leaves the parent holding an incomplete copy with no native
+; DLLs (e_sqlite3.dll, lua54.dll). Packaging that parent ships an app that dies on
+; startup before log4net writes its first line.
+#define ApplicationVersion GetFileVersion('..\publish\KST.exe')
+#define ProductVersion GetStringFileInfo('..\publish\KST.exe', 'ProductVersion')
+
+
 [Setup]
 AppVerName=KST
 AppName=KST (c) EvilSoft
@@ -27,7 +29,7 @@ Name: "{commondesktop}\KST"; Filename: "{app}\\KST.exe"; Tasks: desktopicon
 
 
 [Files]
-Source: "{#FindFolder("..\KST\bin\Release\net10.0-windows\*")}\*.*"; Excludes: "*.pdb"; DestDir: "{app}"; Flags: overwritereadonly replacesameversion recursesubdirs createallsubdirs touch ignoreversion
+Source: "..\publish\*"; Excludes: "*.pdb"; DestDir: "{app}"; Flags: overwritereadonly replacesameversion recursesubdirs createallsubdirs touch ignoreversion
 Source: "readme.txt"; DestDir: "{app}";
 
 [Run]
