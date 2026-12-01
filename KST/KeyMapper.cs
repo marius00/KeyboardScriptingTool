@@ -546,6 +546,28 @@ namespace KST {
             return _keyMapping.ContainsKey(character.ToUpper());
         }
 
+        /// <summary>
+        /// True for a key name KST can receive: a G-key, or a key the keyboard hook reports
+        /// (a <see cref="System.Windows.Forms.Keys"/> name, ex "F13"). Unlike
+        /// <see cref="IsValidLogitechMapping"/> this does not require the key to have an LED.
+        /// </summary>
+        public static bool IsValidInputKey(string character) {
+            if (string.IsNullOrEmpty(character)) {
+                return false;
+            }
+
+            var key = character.ToUpper();
+            if (_inputKeys.Contains(key)) {
+                return true;
+            }
+
+            return key.Length > 1 && key[0] == 'G' && int.TryParse(key.Substring(1), out var number)
+                   && number >= 1 && number <= MaxGKeyNumber;
+        }
+
+        /// <summary>Highest G-key number any provider reports (the SDK provider polls up to G29).</summary>
+        private const int MaxGKeyNumber = 29;
+
         public static bool IsValidKeyCode(string character) {
             if (string.IsNullOrEmpty(character)) {
                 return false;

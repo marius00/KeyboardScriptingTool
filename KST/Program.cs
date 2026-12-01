@@ -91,9 +91,9 @@ namespace KST {
             SettingsService settingsService = new SettingsService(ledProvider);
             disposables.Add(settingsService);
 
-            // Prefer the native-HID provider when a supported keyboard (G910) is
-            // present: it needs neither G-Hub/LGS nor the Logitech SDK DLL, and it
-            // reports real key-up events. Otherwise fall back to the SDK provider.
+            // Prefer the native-HID provider when a keyboard with HID++ G-keys (G910,
+            // G915) is present: it needs neither G-Hub/LGS nor the Logitech SDK DLL,
+            // and it reports real key-up events. Otherwise fall back to the SDK provider.
             IGKeyInputProvider logitechInputProvider;
             if (LogitechHidInputProvider.IsSupportedDevicePresent()) {
                 Logger.Info("Using native HID G-key provider (no G-Hub/LGS required)");

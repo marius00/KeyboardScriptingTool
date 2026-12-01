@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
+using KST.InputProviders;
 using KST.ScriptWizard;
 
 namespace KST.UI {
@@ -157,7 +158,7 @@ namespace KST.UI {
             if (trigger.Length == 0) {
                 error = "Pick a trigger key";
             }
-            else if (!KeyMapper.IsValidLogitechMapping(trigger)) {
+            else if (!KeyMapper.IsValidInputKey(trigger)) {
                 error = $"KST does not recognize the key \"{trigger}\"";
             }
             else if (UsedTriggers.Any(m => string.Equals(m, trigger, StringComparison.OrdinalIgnoreCase))) {
@@ -183,9 +184,11 @@ namespace KST.UI {
                      && !KeyMapper.IsValidKeyCode(target)) {
                 error = $"KST cannot hold down \"{target}\"";
             }
-            else if (chkHold.Checked && chkHold.Visible && trigger.ToUpperInvariant().StartsWith("G")) {
-                // G-keys never send a KeyUpEvent, so the script would spam forever.
-                error = "G-keys cannot be held. Map the G-key to an F-key in G-Hub and trigger on that instead.";
+            else if (chkHold.Checked && chkHold.Visible && trigger.ToUpperInvariant().StartsWith("G")
+                     && !LogitechHidInputProvider.IsActive) {
+                // Through G-Hub/LGS G-keys never send a KeyUpEvent, so the script would spam forever.
+                // The native HID provider (G910, G915) does send them.
+                error = "G-keys cannot be held through G-Hub. Map the G-key to an F-key in G-Hub and trigger on that instead.";
             }
             else if (action == WizardAction.Autorun && ParsedCancelKeys().Any(m => !KeyMapper.IsValidKeyCode(m))) {
                 error = "One of the cancel keys is not a key KST recognizes";

@@ -13,10 +13,32 @@ using HidSharp;
 //   KstHidProbe listen all -> same, but also opens the plain keyboard/consumer
 //                             interfaces (usage page 0x01 / 0x0C) in case the
 //                             G-keys arrive there.
+//   KstHidProbe activate   -> G910 only: send the G910 activation packet and
+//                             decode G/M/MR reports.
+//   KstHidProbe hidpp      -> read-only HID++ 2.0 discovery. For every HID++
+//                             interface and receiver slot, print the protocol
+//                             version, device name and feature table. Use this
+//                             to find where the G915 sits and the index of its
+//                             G-key feature (0x8010).
+//   KstHidProbe hidpp-listen [pid] [slot] [--for seconds]
+//                          -> turn on G-key software control on the first
+//                             device with feature 0x8010 (or the one named),
+//                             print and decode every report, and turn software
+//                             control off again on exit.
 
 const int LogitechVid = 0x046D;
 
 var mode = args.Length > 0 ? args[0].ToLowerInvariant() : "list";
+
+if (mode == "hidpp") {
+    KstHidProbe.HidppProbe.Discover();
+    return;
+}
+
+if (mode == "hidpp-listen") {
+    KstHidProbe.HidppProbe.Listen(args.Skip(1).ToArray());
+    return;
+}
 var openEverything = args.Length > 1 && args[1].ToLowerInvariant() == "all";
 
 // G910 Orion Spectrum activation: switch G-keys out of onboard/F-key mode into

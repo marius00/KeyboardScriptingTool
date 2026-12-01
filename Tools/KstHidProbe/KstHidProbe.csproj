@@ -14,4 +14,9 @@
     <PackageReference Include="HidSharp" Version="2.1.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The HID++ transport KST itself uses, so the probe tests the same code. -->
+    <Compile Include="..\..\KST\InputProviders\Hidpp\HidppChannel.cs" Link="HidppChannel.cs" />
+  </ItemGroup>
+
 </Project>

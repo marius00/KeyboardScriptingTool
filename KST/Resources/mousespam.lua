@@ -6,7 +6,8 @@
 -- Call ms_add('G3', 'G3', 'LMB') to toggle spamming the left mouse button with G3
 -- Or if using G-hub with G3 mapped to F3, then ms_add('F3', 'G3', 'LMB')
 -- Pass a fourth argument to click only while the key is held: ms_add('F3', 'G3', 'LMB', true)
---   (hold mode requires a real keyboard key, G-keys do not send KeyUpEvents)
+--   (hold mode needs KeyUpEvents: regular keys always send them, G-keys only on a G910/G915
+--    without G-Hub/LGS, through the native HID provider)
 -- Mouse buttons: LMB, RMB, MMB
 -- In OnEvent call ms_OnEvent
 -- (Optional) In output text call ms_outputHelpText()

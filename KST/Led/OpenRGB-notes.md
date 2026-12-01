@@ -64,6 +64,82 @@ keyboard. The likely deltas are **LED naming** and **device selection**. Work th
 6. **Re-test the lifecycle** on the G915: colors show → alt-tab restores the effect → alt-tab
    back re-enters Direct → exit restores the effect.
 
+---
+
+# G915 G-keys over Lightspeed (HID++ 2.0), probed 2026-12-01
+
+Found with `Tools/KstHidProbe`: `KstHidProbe hidpp` (read-only discovery) and
+`KstHidProbe hidpp-listen [pid] [slot] [--for s]` (G-key software control on, decode, off again).
+
+Implemented in `KST/InputProviders/LogitechHidInputProvider.cs`, on top of the HID++ transport in
+`KST/InputProviders/Hidpp/HidppChannel.cs` (the probe links that same file).
+
+## What this unit reports
+- **Receiver:** PID **0xC547** ("USB Receiver"), not the 0xC539 that web sources list for the G915.
+  The keyboard is in **slot 0x01**. Receiver pairing register: `"G915 KEYBOARD"`, wpid 0x407C.
+- **Protocol:** HID++ 4.2. Name via feature 0x0005: `G915 WIRELESS RGB MECHANICAL GAMING KEYBOARD`.
+- **HID interface:** the receiver's `mi_02` interface. `col02` is the 20-byte long-report
+  collection (usage page 0xFF00 / usage 0x0002), `col01` is the 7-byte short collection.
+  The G910 used usage page 0xFF43 / usage 0x0602 instead, so filter on report length, not usage.
+
+| Feature | ID | G910 index | G915 index |
+| --- | --- | --- | --- |
+| G-keys | 0x8010 | 0x08 | 0x11 (count 5) |
+| M-keys | 0x8020 | 0x09 | 0x12 (count 3) |
+| MR | 0x8030 | 0x0A | 0x13 |
+| Wireless device status | 0x1D4B | n/a | 0x04 |
+
+Feature indexes differ per board. The provider must look them up with root `getFeature`
+(feature index 0x00, function 0) and never hardcode them.
+
+## Activation
+- Request: `11 01 11 2A 01 00 ..` = long report, device 0x01, feature index 0x11,
+  function 2 (`setSwControl`) with software id 0xA, parameter 1. Answer: `11 01 11 2A 01 ..`.
+- The G910 packet `11 FF 08 2E 01` is the same call: device 0xFF (wired), index 0x08, sw id 0xE.
+- Right after enable the G915 sent one empty G-key notification: `11 01 11 00 00 00 ..`.
+  Treat it as "no change", not as a key release.
+- Off again: same call with parameter 0. KstHidProbe does this on exit.
+
+## Notification layout (confirmed by key presses, 2026-12-01)
+Same layout as the G910. Every press gives a down report AND an up (all-zero) report, so
+"hold" behaviour works on G915 G-keys too.
+
+    11 01 11 00 <lo> <hi>   G-keys: lo 0x01..0x10 = G1..G5, all-zero = release
+    11 01 12 00 <m>         M-keys: 0x01 = M1, 0x02 = M2, 0x04 = M3, all-zero = release
+    11 01 13 00 <r>         MR: 0x01 = pressed, 0x00 = release
+
+## Reconnect (confirmed with the power switch, 2026-12-01)
+- **Power off:** nothing arrives. The receiver sent no `10 01 41` link-down report.
+- **Power on:** `11 01 04 00 01 01 01` = wireless device status (0x1D4B) notification, sw id 0.
+  This is the reconnect signal.
+- **G-key software control is lost** on reconnect: pressing G1 after power on gave no report.
+  The provider must re-send `setSwControl(1)` when the 0x1D4B notification arrives.
+- Because power off is silent, a G-key held at power off never gets its release. On reconnect,
+  emit "up" for every key still in the last mask and reset the mask to 0.
+- Other notifications with sw id 0 also arrive and must be ignored by feature index:
+  `11 01 0A 10 ..` (RGB effects 0x8071, around power on) and `11 01 07 00 ..` (battery 0x1001).
+- If the keyboard is off when KST starts, the slot answers with an error. Retry slowly
+  (same 2 s backoff as the G910 path) until the device answers.
+
+## Other traffic on the same collection
+With OpenRGB running, the read loop also sees OpenRGB's answers on the per-key lighting
+feature (index 0x0B = 0x8081), for example `11 01 0B 57 ..`, `11 01 0B 67 ..`, `11 01 0B 77 ..`.
+OpenRGB uses software id 7. Rules for the provider:
+- Only treat a report as a key event when byte 3 is `00` (software id 0 = notification) and
+  byte 2 is the G/M/MR feature index.
+- Use a software id other than 7 for KST's own requests (the probe uses 0xA, the G910 code 0xE).
+
+## Still to confirm by hand
+Run this, then do the steps below. Ctrl+C turns software control off again.
+
+    dotnet run -c Release --project Tools/KstHidProbe -- hidpp-listen C547 1
+
+1. Whether M-keys still switch onboard lighting/profiles while G-key software control is on.
+   If they do, try software control on 0x8020 too (function 2 is a guess for that feature).
+2. Real sleep (idle timeout) should take the same reconnect path as the power switch.
+   Check it once with the finished provider.
+3. The same over the USB-C cable (expected: PID 0xC541, device index 0xFF).
+
 ## Before shipping (applies to both boards)
 - `SetColor` and `Flush` currently log at **INFO** (kept for live debugging). Drop them back to
   **Debug** before release so `log.txt` isn't spammed on every key/frame. Keep the

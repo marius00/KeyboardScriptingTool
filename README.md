@@ -25,6 +25,16 @@ The purpose of this tool is to correct some of these shortcomings. (and possibly
 * Microsoft Windows
 * [Logitech Gaming Software](#configuring-logitech-gaming-software)
 * [Logitech G-Hub](#configuring-g-hub)
+* [OpenRGB](https://openrgb.org/) for key colors, with its SDK server running
+
+### G-keys without G-Hub or LGS
+KST reads the G-keys directly from these keyboards, so neither G-Hub nor LGS is needed:
+* Logitech G910 over USB
+* Logitech G915 over its Lightspeed receiver
+
+Other Logitech keyboards with G-keys may work the same way. KST finds them by asking each Logitech device for
+G-key support. G-keys read this way send both key down and key up events, so "while held" works on them.
+When none of these keyboards is found, KST uses G-Hub or LGS for the G-keys as before.
 
 
 ### Example scripts:
@@ -96,6 +106,7 @@ The wizard builds on a set of lua libraries that can also be used directly from 
 Each library also exposes `<prefix>_OnEvent(event, arg, modifiers)`, `<prefix>_reset()` and `<prefix>_outputHelpText()`.
 Call `_OnEvent` from your own `OnEvent` and the rest is handled for you. See [spirit-of-island.lua](./KST/Resources/spirit-of-island.lua) for an example.
 
-Note that "while held" requires a regular keyboard key, as G-keys never send a key up event. With G-Hub, map the
-G-key to an F-key and trigger on that instead.
+"While held" needs a key up event. Regular keyboard keys always send one. G-keys send one only on a G910 or G915
+without G-Hub or LGS (see [Supported software](#supported-software)). With G-Hub, map the G-key to an F-key and
+trigger on that instead.
 

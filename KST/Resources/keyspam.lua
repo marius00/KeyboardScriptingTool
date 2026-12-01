@@ -6,7 +6,8 @@
 -- Call ks_add('G5', 'G5', 'E') to toggle spamming E with G5
 -- Or if using G-hub with G5 mapped to F5, then ks_add('F5', 'G5', 'E')
 -- Pass a fourth argument to spam only while the key is held: ks_add('F5', 'G5', 'E', true)
---   (hold mode requires a real keyboard key, G-keys do not send KeyUpEvents)
+--   (hold mode needs KeyUpEvents: regular keys always send them, G-keys only on a G910/G915
+--    without G-Hub/LGS, through the native HID provider)
 -- In OnEvent call ks_OnEvent
 -- (Optional) In output text call ks_outputHelpText()
 -- (Optional) In reset call ks_reset()
